@@ -66,3 +66,33 @@ class ArchPickerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LayoutTests(unittest.TestCase):
+    def test_cards_are_in_the_grid(self):
+        html = page()
+        self.assertIn('<div class="apps">\n<div class="card app" id="org.example.A"', html)
+        self.assertIn("repeat(4, minmax(0, 44rem))", html)
+        self.assertNotIn("repeat(5,", html)
+
+    def test_no_apps_has_no_grid(self):
+        html = page(entries=[])
+        self.assertNotIn('<div class="apps">', html)
+        self.assertIn("<p>No apps yet.</p>", html)
+
+
+class FilterTests(unittest.TestCase):
+    def apps(self, count):
+        return [entry(f"org.example.App{i}", ["x86_64"]) for i in range(count)]
+
+    def test_filter_only_past_eight_apps(self):
+        self.assertNotIn('class="filter"', page(entries=self.apps(site.FILTER_AFTER)))
+        self.assertIn('<label class="filter" hidden>', page(entries=self.apps(site.FILTER_AFTER + 1)))
+
+    def test_filter_sits_before_the_arch_picker(self):
+        apps = self.apps(9) + [entry("org.example.Both", ["x86_64", "aarch64"])]
+        html = page(entries=apps)
+        self.assertLess(html.index('class="filter"'), html.index('class="toggle arch-picker"'))
+
+    def test_query_prefills_the_filter(self):
+        self.assertIn('new URLSearchParams(location.search).get("q")', page(entries=self.apps(9)))

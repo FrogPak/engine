@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+
+- On wide screens the landing page shows apps in up to four columns. A column is added once every card can be at least 30rem wide, and cards grow to at most 44rem, as before. The header, the instructions and the Apps heading widen to at most two columns. With more than one column, all cards are as tall as the tallest, with the release date, license and links at the bottom.
+- A card's narrow layouts, with the app ID under the name and, on the narrowest phones, the Install button under it, now depend on the card's width rather than the window's.
+- Ponds with more than eight apps have a filter box beside the Apps heading. It shows the apps whose name, app ID, summary, version, release date, license or links contain every word typed, ignoring case, and works together with the architecture buttons. A link to the page with `?q=` followed by words, such as `?q=camera`, opens it with the filter filled in.
+- A custom stylesheet that styles `main` or the app cards may need updating for the new layout.
+
 ## 1.3.0
 
 - Source links show the icon of the forge they point to: GitHub, Codeberg, Forgejo, Gitea or GitLab, by host, or by the app's forge for a self-hosted server, with a neutral code icon for anything else. Before, every Source link showed the GitHub logo. The icons are from [Simple Icons](https://simpleicons.org), CC0-1.0.

@@ -43,7 +43,8 @@ body {{
   margin: 0; background: var(--bg); color: var(--fg);
   font: 16px/1.5 system-ui, -apple-system, "Cantarell", "Segoe UI", sans-serif;
 }}
-main {{ max-width: 44rem; margin: 0 auto; padding: 2rem 1rem 4rem; }}
+main {{ margin: 0 auto; padding: 2rem 1rem 4rem; }}
+main > :not(.apps) {{ max-width: 44rem; margin-left: auto; margin-right: auto; }}
 h1 {{ font-size: 1.75rem; margin: 0; }}
 .top {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; margin-bottom: .25rem; }}
 .top-end {{ display: flex; align-items: center; gap: 1rem; margin-left: auto; }}
@@ -58,6 +59,30 @@ h2 {{ font-size: 1.15rem; margin: 2rem 0 .75rem; }}
   gap: .5rem 1rem; margin: 2rem 0 .75rem;
 }}
 .apps-head h2 {{ margin: 0; }}
+.apps-tools {{ display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }}
+.filter {{
+  display: flex; align-items: center; gap: .4rem; width: 16rem; max-width: 100%; color: var(--muted);
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: .25rem .6rem;
+}}
+.filter:focus-within {{ border-color: var(--accent); }}
+.filter svg {{ flex: none; width: 1rem; height: 1rem; }}
+.filter input {{
+  flex: 1; min-width: 0; font: inherit; font-size: .9rem; color: var(--fg);
+  background: none; border: none; outline: none;
+}}
+.apps {{ display: grid; gap: .75rem; grid-template-columns: minmax(0, 44rem); justify-content: center; }}
+.apps .card {{ margin: 0; }}
+/* Breakpoints: N cards of 30rem, their .75rem gaps and main's 2rem padding. */
+@media (min-width: 62.75rem) {{
+  main > :not(.apps) {{ max-width: 88.75rem; }}
+  .apps {{ grid-template-columns: repeat(2, minmax(0, 44rem)); grid-auto-rows: 1fr; }}
+}}
+@media (min-width: 94.5rem) {{
+  .apps {{ grid-template-columns: repeat(3, minmax(0, 44rem)); }}
+}}
+@media (min-width: 126.25rem) {{
+  .apps {{ grid-template-columns: repeat(4, minmax(0, 44rem)); }}
+}}
 .toggle {{ display: flex; }}
 .toggle button {{
   font: inherit; font-size: .85rem; padding: .25rem .8rem; cursor: pointer;
@@ -82,7 +107,12 @@ a {{ color: var(--accent); }}
   font-size: 1.75rem; color: var(--muted);
 }}
 .icon img {{ width: 64px; height: 64px; }}
-.body {{ min-width: 0; flex: 1; }}
+.body {{
+  min-width: 0; flex: 1; align-self: stretch; display: flex; flex-direction: column;
+  position: relative; container-type: inline-size;
+}}
+/* Container queries make each card's text column a stacking context; the open menu's card is raised over the cards after it. */
+.body:has(details[open]) {{ z-index: 1; }}
 .app h3 {{ margin: 0; font-size: 1.1rem; min-width: 0; overflow-wrap: break-word; }}
 /* The version wraps whole, under the name, rather than splitting. */
 .app h3 small {{ display: inline-block; white-space: nowrap; color: var(--muted); font-weight: normal; font-size: .85rem; }}
@@ -92,8 +122,8 @@ a {{ color: var(--accent); }}
   display: inline-block; font-size: .8rem; line-height: 1.4; color: var(--muted);
   border: 1px solid var(--border); border-radius: 999px; padding: .05rem .6rem;
 }}
-.facts {{ display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 .75rem; }}
-.links {{ display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .9rem; margin-top: .6rem; }}
+.facts {{ display: flex; flex-wrap: wrap; gap: .35rem; margin: auto 0 .75rem; }}
+.links {{ display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .9rem; }}
 .links a {{ white-space: nowrap; }}
 .cmd {{
   display: flex; align-items: flex-start; gap: .5rem; background: var(--code);
@@ -123,7 +153,8 @@ a {{ color: var(--accent); }}
 .head h3 {{ grid-area: name; }}
 .head .install {{ grid-area: install; }}
 .head .app-id {{ grid-area: id; }}
-@media (max-width: 34rem) {{
+/* 24.875rem and 12.875rem are the text column's width in a single card at a 34rem and a 22rem window. */
+@container (max-width: 24.875rem) {{
   .head {{ grid-template-areas: "name install" "id id"; }}
 }}
 .install {{ position: relative; display: flex; flex: none; }}
@@ -159,7 +190,7 @@ a {{ color: var(--accent); }}
 .scope-picker + .cmd {{ border-radius: 0 0 8px 8px; }}
 .hint {{ font-size: .9rem; margin: .6rem 0 0; }}
 /* On the narrowest screens the Install button goes under the name instead of past the card's edge. */
-@media (max-width: 22rem) {{
+@container (max-width: 12.875rem) {{
   .head {{ flex-wrap: wrap; position: relative; }}
   /* The menu then opens from the card's text column rather than from the button's right edge. */
   .install {{ position: static; }}
@@ -188,7 +219,7 @@ footer {{ margin-top: 3rem; font-size: .85rem; color: var(--muted); text-align: 
 <p class="hint" data-for="user" hidden>For your account only. No password needed.</p>
 </div>
 
-<div class="apps-head"><h2>Apps</h2>{arch_picker}</div>
+<div class="apps-head"><h2>Apps</h2><div class="apps-tools">{filter}{arch_picker}</div></div>
 {apps}
 <p class="no-apps" hidden></p>
 <footer>{updated}Published with <a href="https://github.com/FrogPak/engine">FrogPak</a></footer>
@@ -211,24 +242,43 @@ for (const button of document.querySelectorAll("[data-mode-choice]")) {{
 showMode();
 const ARCH_KEY = "frogpak-arch";
 const archButtons = [...document.querySelectorAll("[data-arch]")];
-function setArch(arch) {{
+const filter = document.querySelector(".filter");
+const filterInput = filter && filter.querySelector("input");
+let shownArch = "";
+function searchText(card) {{
+  return [...card.querySelectorAll("h3, .app-id, .body > p, .facts, .links")]
+    .map((part) => part.textContent).join(" ").toLocaleLowerCase();
+}}
+function showApps() {{
+  const words = filterInput ? filterInput.value.toLocaleLowerCase().split(/\\s+/).filter(Boolean) : [];
   let shown = 0;
   for (const card of document.querySelectorAll(".card.app")) {{
-    card.hidden = arch !== "" && !card.dataset.arches.split(" ").includes(arch);
+    const text = words.length ? searchText(card) : "";
+    card.hidden = (shownArch !== "" && !card.dataset.arches.split(" ").includes(shownArch))
+      || !words.every((word) => text.includes(word));
     if (!card.hidden) shown++;
   }}
-  for (const button of archButtons) button.setAttribute("aria-pressed", String(button.dataset.arch === arch));
   const empty = document.querySelector(".no-apps");
   empty.hidden = shown > 0;
-  empty.textContent = `No apps for ${{arch}} yet.`;
+  empty.textContent = words.length ? "No apps match." : `No apps for ${{shownArch}} yet.`;
+}}
+function setArch(arch) {{
+  shownArch = arch;
+  for (const button of archButtons) button.setAttribute("aria-pressed", String(button.dataset.arch === arch));
   try {{ localStorage.setItem(ARCH_KEY, arch); }} catch (error) {{}}
+  showApps();
 }}
 for (const button of archButtons) button.addEventListener("click", () => setArch(button.dataset.arch));
+if (filter) {{
+  filterInput.value = new URLSearchParams(location.search).get("q") || "";
+  filterInput.addEventListener("input", showApps);
+  filter.hidden = false;
+}}
 if (archButtons.length) {{
   let savedArch = null;
   try {{ savedArch = localStorage.getItem(ARCH_KEY); }} catch (error) {{}}
   setArch(archButtons.some((button) => button.dataset.arch === savedArch) ? savedArch : "");
-}}
+}} else showApps();
 const SCOPE_KEY = "frogpak-scope";
 function setScope(scope) {{
   for (const span of document.querySelectorAll(".scope")) span.textContent = scope === "user" ? " --user" : "";
@@ -601,6 +651,20 @@ def mode_picker(default):
     return f'<div class="toggle mode-picker" role="group" aria-label="Appearance">{"".join(buttons)}</div>'
 
 
+FILTER_AFTER = 8
+SEARCH_ICON = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" '
+               'stroke="currentColor" stroke-width="2.5"/><path d="M15.5 15.5l5 5" stroke="currentColor" '
+               'stroke-width="2.5" stroke-linecap="round"/></svg>')
+
+
+def filter_box(count):
+    """The filter for Ponds with more than FILTER_AFTER apps; the page's script shows it."""
+    if count <= FILTER_AFTER:
+        return ""
+    return (f'<label class="filter" hidden>{SEARCH_ICON}'
+            '<input type="search" placeholder="Filter apps" aria-label="Filter apps" autocomplete="off"></label>')
+
+
 def arch_picker(arches):
     """All, then each architecture; none when the Pond publishes only one."""
     if len(arches) < 2:
@@ -676,9 +740,10 @@ def write(site, pond, base_url, source_url, entries, logo_name, dark_name, has_s
         mode_attr="" if pond.mode == "system" else f' data-mode="{pond.mode}"',
         mode_picker=mode_picker(pond.mode),
         arch_picker=arch_picker(pond.arches) if cards else "",
+        filter=filter_box(len(cards)),
         remote=_e(pond.remote),
         base_url=_e(base_url), copy=COPY_BUTTON,
-        apps="\n".join(cards) or "<p>No apps yet.</p>",
+        apps=f'<div class="apps">\n{chr(10).join(cards)}\n</div>' if cards else "<p>No apps yet.</p>",
     )
     Path(site, "index.html").write_text(page)
     public = [{k: e.get(k) for k in ("id", "name", "summary", "version", "released", "license", "license_source", "links",
