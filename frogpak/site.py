@@ -14,6 +14,7 @@ PAGE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
+document.documentElement.classList.add("js");
 // The visitor's appearance choice, applied before the page draws so it never flashes the other one.
 try {{
   const mode = localStorage.getItem("frogpak-mode");
@@ -80,8 +81,9 @@ h2 {{ font-size: 1.15rem; margin: 2rem 0 .75rem; }}
 @media (min-width: 94.5rem) {{
   .apps {{ grid-template-columns: repeat(3, minmax(0, 44rem)); }}
 }}
+/* Four columns only with the script, which drops the ones a page does not need. */
 @media (min-width: 126.25rem) {{
-  .apps {{ grid-template-columns: repeat(4, minmax(0, 44rem)); }}
+  .js .apps {{ grid-template-columns: repeat(4, minmax(0, 44rem)); }}
 }}
 .toggle {{ display: flex; }}
 .toggle button {{
@@ -249,6 +251,26 @@ function searchText(card) {{
   return [...card.querySelectorAll("h3, .app-id, .body > p, .facts, .links")]
     .map((part) => part.textContent).join(" ").toLocaleLowerCase();
 }}
+const grid = document.querySelector(".apps");
+// The fewest columns, up to the stylesheet's count for the window's width, that fit the page without scrolling.
+function fitColumns() {{
+  if (!grid) return;
+  grid.style.gridTemplateColumns = grid.style.gridAutoRows = "";
+  const most = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+  for (let count = 1; count < most; count++) {{
+    grid.style.gridTemplateColumns = `repeat(${{count}}, minmax(0, 44rem))`;
+    grid.style.gridAutoRows = count > 1 ? "1fr" : "auto";
+    if (document.documentElement.scrollHeight <= innerHeight) return;
+  }}
+  grid.style.gridTemplateColumns = grid.style.gridAutoRows = "";
+}}
+let fitPending = false;
+addEventListener("resize", () => {{
+  if (fitPending) return;
+  fitPending = true;
+  requestAnimationFrame(() => {{ fitPending = false; fitColumns(); }});
+}});
+addEventListener("load", fitColumns);
 function showApps() {{
   const words = filterInput ? filterInput.value.toLocaleLowerCase().split(/\\s+/).filter(Boolean) : [];
   let shown = 0;
@@ -261,6 +283,7 @@ function showApps() {{
   const empty = document.querySelector(".no-apps");
   empty.hidden = shown > 0;
   empty.textContent = words.length ? "No apps match." : `No apps for ${{shownArch}} yet.`;
+  fitColumns();
 }}
 function setArch(arch) {{
   shownArch = arch;

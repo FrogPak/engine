@@ -72,8 +72,14 @@ class LayoutTests(unittest.TestCase):
     def test_cards_are_in_the_grid(self):
         html = page()
         self.assertIn('<div class="apps">\n<div class="card app" id="org.example.A"', html)
-        self.assertIn("repeat(4, minmax(0, 44rem))", html)
+        self.assertIn(".js .apps { grid-template-columns: repeat(4, minmax(0, 44rem)); }", html)
+        self.assertIn('document.documentElement.classList.add("js")', html)
         self.assertNotIn("repeat(5,", html)
+
+    def test_columns_are_fitted_to_the_window(self):
+        html = page()
+        self.assertIn("function fitColumns()", html)
+        self.assertIn('addEventListener("resize"', html)
 
     def test_no_apps_has_no_grid(self):
         html = page(entries=[])

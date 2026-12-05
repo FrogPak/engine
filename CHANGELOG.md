@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- The landing page uses the fewest columns that fit the whole page on screen without scrolling, up to the number the window's width allows. A few apps, or a filtered list, no longer spread thinly across four columns. The count is recalculated as the window is resized, the filter is typed in, or the architecture buttons are used. Without JavaScript, the page uses as many columns as the width allows, up to three.
+
 ## 1.4.0
 
 - On wide screens the landing page shows apps in up to four columns. A column is added once every card can be at least 30rem wide, and cards grow to at most 44rem, as before. The header, the instructions and the Apps heading widen to at most two columns. With more than one column, all cards are as tall as the tallest, with the release date, license and links at the bottom.
