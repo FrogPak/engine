@@ -8,7 +8,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import __version__, badges, config, fetch, http, images, licenses, log, repo, site, social, sources
+from . import __version__, badges, categories, config, fetch, http, images, licenses, log, repo, site, social, sources
 
 
 def _base_url(value):
@@ -155,6 +155,7 @@ def cmd_publish(args):
             "url": info.url,
             "forge": sources.forge_for(state.app.repo, state.app.forge),
             "links": meta.links,
+            "categories": categories.labels(state.app.categories or meta.categories),
             "arches": sorted(r.split("/")[2] for r in refs),
         }
         entry["icon"] = site.write_app_icon(out, entry, meta)

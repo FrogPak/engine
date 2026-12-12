@@ -4,7 +4,7 @@ import json
 from urllib.parse import urlparse
 from pathlib import Path
 
-from . import badges, config, forges, images, licenses, theme
+from . import badges, categories, config, forges, images, licenses, theme
 
 STATE_FILE = "apps.json"
 
@@ -65,7 +65,14 @@ h2 {{ font-size: 1.15rem; margin: 2rem 0 .75rem; }}
   display: flex; align-items: center; gap: .4rem; width: 16rem; max-width: 100%; color: var(--muted);
   background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: .25rem .6rem;
 }}
-.filter:focus-within {{ border-color: var(--accent); }}
+.filter:focus-within, .category-picker:focus-within {{ border-color: var(--accent); }}
+.app-count {{ color: var(--muted); font-weight: normal; }}
+.category-picker {{
+  display: flex; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: .25rem .4rem;
+}}
+.category-picker select {{ font: inherit; font-size: .9rem; color: var(--fg); background: var(--card); border: none; outline: none; }}
+button.category {{ font-family: inherit; background: none; cursor: pointer; }}
+button.category:hover {{ border-color: var(--accent); color: var(--fg); }}
 .filter svg {{ flex: none; width: 1rem; height: 1rem; }}
 .filter input {{
   flex: 1; min-width: 0; font: inherit; font-size: .9rem; color: var(--fg);
@@ -210,7 +217,7 @@ footer {{ margin-top: 3rem; font-size: .85rem; color: var(--muted); text-align: 
 </div>
 {subtitle}
 
-<h2>Add the repository</h2>
+<h2>Add the remote</h2>
 <div class="card">
 <div class="scope-picker" role="group" aria-label="Installation">
 <button type="button" data-scope="system" aria-pressed="true">System</button>
@@ -221,7 +228,7 @@ footer {{ margin-top: 3rem; font-size: .85rem; color: var(--muted); text-align: 
 <p class="hint" data-for="user" hidden>For your account only. No password needed.</p>
 </div>
 
-<div class="apps-head"><h2>Apps</h2><div class="apps-tools">{filter}{arch_picker}</div></div>
+<div class="apps-head"><h2>Apps <span class="app-count">({app_count})</span></h2><div class="apps-tools">{filter}{category_picker}{arch_picker}</div></div>
 {apps}
 <p class="no-apps" hidden></p>
 <footer>{updated}Published with <a href="https://github.com/FrogPak/engine">FrogPak</a></footer>
@@ -245,6 +252,8 @@ showMode();
 const ARCH_KEY = "frogpak-arch";
 const archButtons = [...document.querySelectorAll("[data-arch]")];
 const filter = document.querySelector(".filter");
+const categorySelect = document.querySelector(".category-picker select");
+const appCount = document.querySelector(".app-count");
 const filterInput = filter && filter.querySelector("input");
 let shownArch = "";
 function searchText(card) {{
@@ -273,16 +282,32 @@ addEventListener("resize", () => {{
 addEventListener("load", fitColumns);
 function showApps() {{
   const words = filterInput ? filterInput.value.toLocaleLowerCase().split(/\\s+/).filter(Boolean) : [];
-  let shown = 0;
+  const category = categorySelect ? categorySelect.value : "";
+  const counts = new Map();
+  let shown = 0, matching = 0;
   for (const card of document.querySelectorAll(".card.app")) {{
     const text = words.length ? searchText(card) : "";
-    card.hidden = (shownArch !== "" && !card.dataset.arches.split(" ").includes(shownArch))
-      || !words.every((word) => text.includes(word));
+    const cardCategories = card.dataset.categories.split("|");
+    const matches = (shownArch === "" || card.dataset.arches.split(" ").includes(shownArch))
+      && words.every((word) => text.includes(word));
+    if (matches) {{
+      matching++;
+      for (const name of cardCategories) counts.set(name, (counts.get(name) || 0) + 1);
+    }}
+    card.hidden = !matches || (category !== "" && !cardCategories.includes(category));
     if (!card.hidden) shown++;
   }}
+  if (categorySelect) {{
+    for (const option of categorySelect.options) {{
+      const count = option.value === "" ? matching : counts.get(option.value) || 0;
+      option.textContent = `${{option.dataset.label}} (${{count}})`;
+      option.disabled = count === 0 && option.value !== category;
+    }}
+  }}
+  appCount.textContent = `(${{shown}})`;
   const empty = document.querySelector(".no-apps");
   empty.hidden = shown > 0;
-  empty.textContent = words.length ? "No apps match." : `No apps for ${{shownArch}} yet.`;
+  empty.textContent = words.length || category ? "No apps match." : `No apps for ${{shownArch}} yet.`;
   fitColumns();
 }}
 function setArch(arch) {{
@@ -292,6 +317,13 @@ function setArch(arch) {{
   showApps();
 }}
 for (const button of archButtons) button.addEventListener("click", () => setArch(button.dataset.arch));
+if (categorySelect) {{
+  categorySelect.addEventListener("change", showApps);
+  for (const tag of document.querySelectorAll("button.category")) {{
+    tag.addEventListener("click", () => {{ categorySelect.value = tag.dataset.category; showApps(); }});
+  }}
+  categorySelect.closest(".category-picker").hidden = false;
+}}
 if (filter) {{
   filterInput.value = new URLSearchParams(location.search).get("q") || "";
   filterInput.addEventListener("input", showApps);
@@ -379,7 +411,7 @@ CHEVRON = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" f
            'stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>')
 
 # The app ID anchors the card, so README badges can link straight to it.
-APP = """<div class="card app" id="{app_id}" data-arches="{arches}">
+APP = """<div class="card app" id="{app_id}" data-arches="{arches}" data-categories="{categories}">
 <div class="icon">{icon}</div>
 <div class="body">
 <div class="head">
@@ -390,7 +422,7 @@ APP = """<div class="card app" id="{app_id}" data-arches="{arches}">
 <summary>{chevron}<span class="visually-hidden">More ways to install {name}</span></summary>
 <div class="install-menu">
 <a href="{app_id}.flatpakref" download>Download .flatpakref</a>
-<p>Or, once the repository is added, from a terminal:</p>
+<p>Or, once the remote is added, run:</p>
 <div class="cmd"><code>flatpak install<span class="scope"></span> {remote} {app_id}</code>{copy}</div>
 </div>
 </details>
@@ -590,11 +622,18 @@ def links_markup(entry):
     return "".join(links)
 
 
-def facts_markup(entry):
+def facts_markup(entry, clickable=False):
+    """clickable makes the category tags buttons that pick their category."""
     facts = []
     if entry.get("released"):
         facts.append(f'<span class="badge">Released {time_markup(entry["released"], "date")}</span>')
     facts.append(license_markup(entry.get("license")))
+    for label in entry.get("categories") or ():
+        if clickable:
+            facts.append(f'<button type="button" class="badge category" data-category="{_e(label)}" '
+                         f'title="Show {_e(label)} apps">{_e(label)}</button>')
+        else:
+            facts.append(f'<span class="badge category" title="Category">{_e(label)}</span>')
     return "".join(facts)
 
 
@@ -688,6 +727,21 @@ def filter_box(count):
             '<input type="search" placeholder="Filter apps" aria-label="Filter apps" autocomplete="off"></label>')
 
 
+def category_picker(entries):
+    """The category dropdown, for the same Ponds as the filter and only with two or more categories; the
+    page's script shows it and keeps its counts."""
+    found = {label for entry in entries for label in entry.get("categories") or ()}
+    if len(entries) <= FILTER_AFTER or len(found) < 2:
+        return ""
+    options = [f'<option value="" data-label="All categories">All categories ({len(entries)})</option>']
+    for label in categories.ORDER:
+        if label in found:
+            count = sum(label in (entry.get("categories") or ()) for entry in entries)
+            options.append(f'<option value="{_e(label)}" data-label="{_e(label)}">{_e(label)} ({count})</option>')
+    return ('<label class="category-picker" hidden><span class="visually-hidden">Category</span>'
+            f'<select>{"".join(options)}</select></label>')
+
+
 def arch_picker(arches):
     """All, then each architecture; none when the Pond publishes only one."""
     if len(arches) < 2:
@@ -731,6 +785,7 @@ def write(site, pond, base_url, source_url, entries, logo_name, dark_name, has_s
     """
     # The page and apps.json both follow pond.order.
     entries = ordered(entries, pond.order)
+    picker = category_picker(entries)
     cards = []
     for entry in entries:
         icon = (f'<img src="{_e(entry["icon"])}" alt="">' if entry["icon"]
@@ -739,7 +794,8 @@ def write(site, pond, base_url, source_url, entries, logo_name, dark_name, has_s
         version = f' <small>{_e(entry["version"])}</small>' if entry["version"] else ""
         cards.append(APP.format(
             icon=icon, name=_e(entry["name"]), version=version, arches=_e(" ".join(entry.get("arches") or ())),
-            summary=_e(entry["summary"] or "No description yet."), facts=facts_markup(entry),
+            summary=_e(entry["summary"] or "No description yet."), facts=facts_markup(entry, bool(picker)),
+            categories=_e("|".join(entry.get("categories") or ())),
             remote=_e(pond.remote), app_id=_e(entry["id"]), links=links_markup(entry),
             # On narrow screens the app ID wraps after a dot rather than mid-word.
             app_id_breakable=_e(entry["id"]).replace(".", ".<wbr>"),
@@ -764,13 +820,15 @@ def write(site, pond, base_url, source_url, entries, logo_name, dark_name, has_s
         mode_picker=mode_picker(pond.mode),
         arch_picker=arch_picker(pond.arches) if cards else "",
         filter=filter_box(len(cards)),
+        category_picker=picker,
+        app_count=len(cards),
         remote=_e(pond.remote),
         base_url=_e(base_url), copy=COPY_BUTTON,
         apps=f'<div class="apps">\n{chr(10).join(cards)}\n</div>' if cards else "<p>No apps yet.</p>",
     )
     Path(site, "index.html").write_text(page)
     public = [{k: e.get(k) for k in ("id", "name", "summary", "version", "released", "license", "license_source", "links",
-                                     "url", "icon", "arches")}
+                                     "url", "icon", "arches", "categories")}
               for e in entries]
     data = {"frogpak": 1, "updated": updated, "apps": public}
     if made_badges:

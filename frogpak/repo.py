@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import log
+from . import categories, log
 from .sources.base import iso_time
 
 FLATHUB_REPO = "https://dl.flathub.org/repo/flathub.flatpakrepo"
@@ -46,6 +46,8 @@ class Metadata:
     links: dict = field(default_factory=dict)
     icon: bytes | None = None
     icon_ext: str | None = None
+    # Category names as declared, from the metainfo or else the desktop file.
+    categories: list = field(default_factory=list)
 
 
 # The <url> types shown on an app's card. Others are ignored.
@@ -145,8 +147,20 @@ def _untranslated(root, tag):
     return None
 
 
+def _declared_categories(repo, ref, app_id, root):
+    """The metainfo's <categories>, which override the desktop file's, as on Flathub."""
+    names = [_text(element) for element in root.findall("./categories/category")] if root is not None else []
+    if any(names):
+        return [name for name in names if name]
+    launchable = _text(root.find("./launchable[@type='desktop-id']")) if root is not None else None
+    desktop_id = launchable if launchable and categories.DESKTOP_ID_RE.match(launchable) else f"{app_id}.desktop"
+    data = _cat(repo, ref, f"/export/share/applications/{desktop_id}")
+    return categories.from_desktop(data.decode("utf-8", "replace")) if data else []
+
+
 def read_metadata(repo, ref, app_id):
     meta = Metadata()
+    root = None
     for path in (f"/files/share/metainfo/{app_id}.metainfo.xml", f"/files/share/metainfo/{app_id}.appdata.xml",
                  f"/files/share/appdata/{app_id}.appdata.xml"):
         data = _cat(repo, ref, path)
@@ -167,6 +181,7 @@ def read_metadata(repo, ref, app_id):
             meta.version = release.get("version")
             meta.released = iso_time(release.get("date")) or iso_time(release.get("timestamp"))
         break
+    meta.categories = _declared_categories(repo, ref, app_id, root)
     for template in ICON_PATHS:
         path = "/export/share/icons/hicolor/" + template.format(id=app_id)
         data = _cat(repo, ref, path)

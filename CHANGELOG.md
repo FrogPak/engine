@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0
+
+- App categories. Each app's categories come from its bundle, as on Flathub: the metainfo's `<categories>`, or else its desktop file's `Categories=`. The main categories of the freedesktop.org menu specification are shown under friendly names (Network as Networking, Utility as Utilities), and an app in none of them as Other. They appear on each card and in `apps.json`.
+- Ponds with more than eight apps in two or more categories have a category menu beside the filter. Each entry shows how many apps it has among those the filter and architecture buttons leave, and clicking a category on a card picks it.
+- `categories:` on an app in `pond.yml` replaces the app's own categories, using the specification's main category names.
+- The Apps heading shows how many apps are listed, as they are narrowed down by the filter, category, or architecture.
+- The landing page says "remote" where it meant the remote: "Add the remote", and "Or, once the remote is added, run:" in each app's install menu.
+
 ## 1.4.1
 
 - The landing page uses the fewest columns that fit the whole page on screen without scrolling, up to the number the window's width allows. A few apps, or a filtered list, no longer spread thinly across four columns. The count is recalculated as the window is resized, the filter is typed in, or the architecture buttons are used. Without JavaScript, the page uses as many columns as the width allows, up to three.

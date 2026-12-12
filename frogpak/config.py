@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from . import log
+from . import categories, log
 
 CONFIG_NAME = "pond.yml"
 # The configuration's name before 1.1.2, still read when there is no pond.yml.
@@ -27,7 +27,7 @@ ORDERS = ("listed", "name", "newest", "app-id")
 THEME_KEYS = ("mode", "accent", "accent-dark", "background", "background-dark")
 # pond.theme.mode: the landing page's appearance until a visitor picks one; the first is the default.
 MODES = ("system", "light", "dark")
-APP_KEYS = {"repo", "assets", "forge", "license"}
+APP_KEYS = {"repo", "assets", "forge", "license", "categories"}
 LICENSE_KEYWORDS = ("auto", "forge", "repo", "meta", "metainfo")
 LICENSE_RE = re.compile(r"^[A-Za-z0-9.+:=/()_ -]+$")
 
@@ -56,6 +56,8 @@ class App:
     forge: str | None = None
     # auto, forge, meta, or a license expression used when neither source states one.
     license: str = "auto"
+    # Spec names from pond.yml, replacing the app's own; empty to use the app's.
+    categories: tuple = ()
     # The file the app is listed in, when it comes from an included file; None for pond.yml.
     source: str | None = None
 
@@ -145,6 +147,21 @@ def _string(value, where, problems, required=False):
         problems.append(f"{where} is empty")
         return None
     return value.strip()
+
+
+def _categories(value, where, problems):
+    if value is None:
+        return ()
+    names = value if isinstance(value, list) else None
+    if not names or not all(isinstance(name, str) for name in names):
+        problems.append(f"{where} must be a list such as [Office, Utility]")
+        return ()
+    wrong = [name for name in names if name not in categories.LABELS]
+    if wrong:
+        problems.append(f"{where}: not a main category: {', '.join(wrong)}. Use any of "
+                        f"{', '.join(categories.LABELS)}")
+        return ()
+    return tuple(dict.fromkeys(names))
 
 
 def _unknown(mapping, allowed, where, problems):
@@ -319,8 +336,9 @@ def _parse_apps(apps_data, problems, source=None):
         elif len(license) > 200 or not LICENSE_RE.match(license):
             problems.append(f"{where}.license must be auto, forge, meta, or an SPDX license such as "
                             f"GPL-3.0-or-later; got {license!r}")
+        app_categories = _categories(settings.get("categories"), f"{where}.categories", problems)
         if repo:
-            apps.append(App(app_id, repo, assets, forge, license, source))
+            apps.append(App(app_id, repo, assets, forge, license, app_categories, source))
     return apps
 
 

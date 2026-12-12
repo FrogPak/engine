@@ -55,6 +55,7 @@ The token can only start the Pond's workflows. A Pond owned by an organization m
 - Each bundle must contain the app ID and architecture its Pond entry expects; others are skipped.
 - Bundles should be built with `flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo`, so installing an app also finds its runtime.
 - Metainfo in the app gives the Pond its name, summary and version, and software centers their screenshots and release notes. Without it, the Pond uses the repository description and the release tag.
+- The app's desktop file gives the Pond its categories, from its `Categories=` line; a `<categories>` element in the metainfo replaces them. A Pond can also set them itself; see [Categories](configuration.md#categories).
 
 ## Badges
 

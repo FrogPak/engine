@@ -58,10 +58,39 @@ Each key is an app ID, such as `org.example.Notes`. Under it:
 | `assets` | no | Pattern for the release files; default `{app_id}-{arch}.flatpak` |
 | `forge` | no | `github`, `forgejo`, `gitea` or `gitlab`, for a self-hosted forge FrogPak cannot recognize |
 | `license` | no | Which license to show on the app's card; default `auto`. See [Licenses](#licenses) |
+| `categories` | no | Replaces the app's own categories, for example `[Office, Utility]`. See [Categories](#categories) |
 
 The Pond publishes each app's newest release that is not a pre-release. Apps that cannot be published, such as one with no release or no matching files, are skipped with a warning and the rest are published.
 
-Each app's card shows its version, the date its release was published, and its license. It links to the app's repository, and to its website, bug tracker and donation page when its metainfo lists them (`<url type="homepage">`, `bugtracker` and `donation`, `https:` only); an app without one has no link for it. When the Pond publishes more than one architecture, buttons beside the Apps heading show only the apps available for one of them; each visitor's choice is remembered. With more than eight apps, a filter box beside the Apps heading shows only the apps whose card contains every word typed; a link ending in `?q=` and words, such as `<Pond address>?q=notes`, opens the page with them filled in. On wide screens the apps are shown in up to four columns: the fewest that fit the page on screen without scrolling, or all four when nothing fits. Without JavaScript, the page uses up to three, as many as the width allows. The page's footer shows when it was last published, in each visitor's own time zone; a Pond only republishes when something changes, so that is when the page last changed, not when it was last checked.
+The Apps heading shows how many apps are listed, and changes as they are narrowed down. Each app's card shows its version, the date its release was published, its license and its [categories](#categories). It links to the app's repository, and to its website, bug tracker and donation page when its metainfo lists them (`<url type="homepage">`, `bugtracker` and `donation`, `https:` only); an app without one has no link for it. When the Pond publishes more than one architecture, buttons beside the Apps heading show only the apps available for one of them; each visitor's choice is remembered. With more than eight apps, a filter box beside the Apps heading shows only the apps whose card contains every word typed, and a category menu, when the apps are in two or more categories, shows one category at a time; clicking a category on a card picks it in the menu, and the menu shows how many apps each category has; a link ending in `?q=` and words, such as `<Pond address>?q=notes`, opens the page with them filled in. On wide screens the apps are shown in up to four columns: the fewest that fit the page on screen without scrolling, or all four when nothing fits. Without JavaScript, the page uses up to three, as many as the width allows. The page's footer shows when it was last published, in each visitor's own time zone; a Pond only republishes when something changes, so that is when the page last changed, not when it was last checked.
+
+### Categories
+
+An app's categories come from its bundle, as on Flathub: the `<categories>` in its metainfo, or else the `Categories=` line of its desktop file. Only the main categories of the [freedesktop.org menu specification](https://specifications.freedesktop.org/menu-spec/latest/category-registry.html) are used, under these names:
+
+| Category | Shown as |
+|---|---|
+| `AudioVideo`, `Audio`, `Video` | Audio & Video |
+| `Development` | Development |
+| `Education` | Education |
+| `Game` | Games |
+| `Graphics` | Graphics |
+| `HealthFitness` | Health & Fitness |
+| `Network` | Networking |
+| `Office` | Office |
+| `Science` | Science |
+| `Settings` | Settings |
+| `System` | System |
+| `Utility` | Utilities |
+
+An app in none of them is shown as Other. `categories:` replaces an app's own with a list of the names in the first column:
+
+```yaml
+apps:
+  com.example.Tracker:
+    repo: example/tracker
+    categories: [HealthFitness]
+```
 
 ### Licenses
 
