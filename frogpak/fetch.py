@@ -58,8 +58,8 @@ def survey(config):
             log.warning(f"{app.id}: {error}; skipped")
             continue
         if state.release is None:
-            state.problem = "no published release"
-            log.warning(f"{app.id}: {app.repo} has no published release; skipped")
+            state.problem = "no full release published"
+            log.warning(f"{app.id}: {app.repo} has no full release published; skipped")
             continue
         state.assets = match_assets(app, state.release, config.pond.arches)
         if not state.assets:

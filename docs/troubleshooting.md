@@ -25,7 +25,7 @@ GitHub Pages refuses sites larger than 1 GB, so the publish stops and the live s
 
 The log has a warning for every skipped app:
 
-- *has no published release*: the repository has no release or only pre-releases, or `repo` is wrong or private.
+- *has no full release published*: the repository has no release, or only pre-releases or drafts, or `repo` is wrong or private.
 - *no asset in v1.0 matches …*: the release has no file matching the app's `assets` pattern. Compare the file names on the release page with the pattern.
 - *N assets match … skipped*: the pattern matches several files; make it more specific.
 - *contains app/…, expected app/…*: the bundle holds a different app ID or architecture than the Pond entry.
